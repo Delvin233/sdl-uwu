@@ -1,4 +1,5 @@
 #include <SDL3/SDL.h>
+#include <cassert>
 #include <string>
 
 struct SDLApplication
@@ -6,6 +7,8 @@ struct SDLApplication
   SDL_Window *mWindow;
   // for the appliation to keep running
   bool mRunning = true;
+
+  SDL_Surface *mSurface;
 
   // Constructor
   SDLApplication ()
@@ -15,6 +18,12 @@ struct SDLApplication
     int w, h;
     SDL_GetWindowSize (mWindow, &w, &h);
     SDL_WarpMouseInWindow (mWindow, w / 2, h / 2);
+
+    mSurface = SDL_LoadBMP ("../assets/catFight.bmp");
+    if (mSurface == nullptr)
+      {
+        SDL_Log ("Failied to load img: %s", SDL_GetError ());
+      }
   }
 
   // Destructor
@@ -97,6 +106,16 @@ struct SDLApplication
   void
   Render ()
   {
+    SDL_Surface *windowSurface = SDL_GetWindowSurface (mWindow);
+    if (nullptr != windowSurface)
+      {
+        SDL_BlitSurface (mSurface, nullptr, windowSurface, nullptr);
+        SDL_UpdateWindowSurface (mWindow);
+      }
+    else
+      {
+        SDL_Log ("err_msg: %s", SDL_GetError ());
+      }
   }
 
   // Main application loop
