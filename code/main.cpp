@@ -1,11 +1,52 @@
 #include <SDL3/SDL.h>
 #include <cassert>
 #include <string>
+#include <vector>
+
+struct Particles
+{
+  struct Particle
+  {
+    SDL_FPoint mPoint;
+    float speed;
+    float velocity; // along a sine wave
+
+    void
+    Randomize ()
+    {
+      speed = 3.0f + static_cast<float> (SDL_rand (50));
+      // speed = SDL_randf () * 10;
+      velocity = 1.0f + static_cast<float> (SDL_rand (180));
+    }
+  };
+
+  std::vector<SDL_FPoint> mPoints;
+  std::vector<Particle> mParticles;
+  Particles (size_t numberOfPoints)
+  {
+    for (int i = 0; i < numberOfPoints; i++)
+      {
+        Particle particle;
+        particle.Randomize ();
+        particle.speed = 3.0f + static_cast<float> (SDL_rand (50));
+        // particle.speed = SDL_randf () * 10;
+        particle.velocity = 1.0f + static_cast<float> (SDL_rand (180));
+
+        SDL_FPoint point
+            = SDL_FPoint{ .x = static_cast<float> (SDL_rand (320)),
+                          .y = static_cast<float> (SDL_rand (10)) };
+        mParticles.push_back (particle);
+        mPoints.push_back (point);
+      }
+  }
+};
 
 struct SDLApplication
 {
   SDL_Window *mWindow;
   SDL_Renderer *mRenderer;
+  Particles mParticlesSystem{ 1000 };
+
   // for the appliation to keep running
   bool mRunning = true;
 
@@ -25,16 +66,16 @@ struct SDLApplication
     else
       {
         SDL_Log ("To me, my %s", SDL_GetRendererName (mRenderer));
-        SDL_Log ("Available renderer drivers:");
-        for (int i = 0; i < SDL_GetNumRenderDrivers (); i++)
-          {
-            SDL_Log ("%d. %s", i + 1, SDL_GetRenderDriver (i));
-          }
+        // SDL_Log ("Available renderer drivers:");
+        // for (int i = 0; i < SDL_GetNumRenderDrivers (); i++)
+        //   {
+        //     SDL_Log ("%d. %s", i + 1, SDL_GetRenderDriver (i));
+        //   }
       }
 
     int w, h;
     SDL_GetWindowSize (mWindow, &w, &h);
-    SDL_WarpMouseInWindow (mWindow, w / 2, h / 2);
+    SDL_WarpMouseInWindow (mWindow, w / 2.00f, h / 2.0f);
 
     // mSurface = SDL_LoadBMP ("../assets/catFight.bmp");
     // if (mSurface == nullptr)
@@ -99,25 +140,24 @@ struct SDLApplication
             //   break;
           }
       }
-    if (keyState[SDL_SCANCODE_A] == true)
-      {
-        r = 0xFf;
-      }
-    if (keyState[SDL_SCANCODE_S] == true)
-      {
-        g = 0xFf;
-      }
-    if (keyState[SDL_SCANCODE_D] == true)
-      {
-        b = 0xFf;
-      }
-    if (keyState[SDL_SCANCODE_F] == true)
-      {
-        r = 0xDC;
-        g = 0x75;
-        b = 0x2F;
-      }
-
+    // if (keyState[SDL_SCANCODE_A] == true)
+    //   {
+    //     r = 0xFf;
+    //   }
+    // if (keyState[SDL_SCANCODE_S] == true)
+    //   {
+    //     g = 0xFf;
+    //   }
+    // if (keyState[SDL_SCANCODE_D] == true)
+    //   {
+    //     b = 0xFf;
+    //   }
+    // if (keyState[SDL_SCANCODE_F] == true)
+    //   {
+    //     r = 0xDC;
+    //     g = 0x75;
+    //     b = 0x2F;
+    //   }
     // mouse position
     // float x, y;
     // SDL_MouseButtonFlags mouse = SDL_GetMouseState (&x, &y);
@@ -127,14 +167,46 @@ struct SDLApplication
   void
   Update ()
   {
+    for (int i = 0; i < mParticlesSystem.mPoints.size (); i++)
+      {
+        mParticlesSystem.mPoints[i].x
+            += SDL_sinf (mParticlesSystem.mParticles[i].velocity) * 0.5f;
+        mParticlesSystem.mPoints[i].y
+            += (mParticlesSystem.mParticles[i].speed * 0.5f);
+
+        mParticlesSystem.mParticles[i].velocity += 0.1f;
+
+        if (mParticlesSystem.mPoints[i].y > 240)
+          {
+            mParticlesSystem.mPoints[i].y = 0;
+            mParticlesSystem.mParticles[i].Randomize ();
+          }
+      }
   }
 
   Uint8 r, g, b;
   void
   Render ()
   {
+    r = 0x00;
+    g = 0x00;
+    b = 0x00;
+
     SDL_SetRenderDrawColor (mRenderer, r, g, b, 0xFF);
     SDL_RenderClear (mRenderer);
+
+    r = 0xFF;
+    g = 0xFF;
+    b = 0xFF;
+    SDL_SetRenderDrawColor (mRenderer, r, g, b, 0xFF);
+    // SDL_RenderLine (mRenderer, 0, 0, 150, 150);
+
+    // float x, y, w, h;
+    // SDL_FRect myRect{ x = 150, y = 150, w = 100, h = 50 };
+    // SDL_RenderRect (mRenderer, &myRect);
+
+    SDL_RenderPoints (mRenderer, mParticlesSystem.mPoints.data (),
+                      mParticlesSystem.mPoints.size ());
 
     // More drawing operations
     SDL_RenderPresent (mRenderer);
