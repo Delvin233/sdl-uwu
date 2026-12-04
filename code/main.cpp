@@ -225,9 +225,9 @@ struct SDLApplication
   void
   Render ()
   {
-    r = 0x00;
-    g = 0x00;
-    b = 0x00;
+    r = 0xd9;
+    g = 0xc1;
+    b = 0xc1;
 
     SDL_SetRenderDrawColor (mRenderer, r, g, b, 0xFF);
     SDL_RenderClear (mRenderer);
