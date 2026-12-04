@@ -2,20 +2,95 @@
 #include <cassert>
 #include <string>
 
+struct Sprite
+{
+  SDL_Texture *mTexture;
+  SDL_FRect mSrcRect;
+  SDL_FRect mDestRect;
+
+  // Constructor
+  Sprite (SDL_Renderer *r, std::string filename)
+  {
+    // A test surface
+    SDL_Surface *surface;
+
+    surface = SDL_LoadBMP (filename.c_str ());
+    if (surface == nullptr)
+      {
+        SDL_Log ("Failied to load img: %surface", SDL_GetError ());
+      }
+    mTexture = SDL_CreateTextureFromSurface (r, surface);
+    SDL_DestroySurface (surface);
+
+    // sprite sheet girdding
+    const float FRAME_WIDTH = 72.0;
+    const float FRAME_HEIGHT = 72.0;
+    const int columns = 9;
+
+    int col = 0;
+    int row = 0;
+
+    mSrcRect = SDL_FRect{
+      .x = col * FRAME_WIDTH,
+      .y = row * FRAME_HEIGHT,
+      .w = 72,
+      .h = 72,
+    };
+    mDestRect = SDL_FRect{
+      .x = 50,
+      .y = 50,
+      .w = 72,
+      .h = 72,
+    };
+  }
+
+  // Deconstructor
+  ~Sprite () { SDL_DestroyTexture (mTexture); }
+
+  void
+  Input ()
+  {
+    const bool *keyState = SDL_GetKeyboardState (nullptr);
+
+    SDL_Event Event;
+    switch (Event.type)
+      {
+      case SDL_EVENT_KEY_DOWN:
+        if (keyState[SDL_SCANCODE_D] == true)
+          {
+            SDL_Log ("moved");
+          }
+      }
+  }
+
+  void
+  Update ()
+  {
+    // let him move a bit
+    mDestRect.x += 0.5f;
+  }
+
+  void
+  Render (SDL_Renderer *r)
+  {
+
+    SDL_RenderTexture (r, mTexture, &mSrcRect, &mDestRect);
+    // Scaling type esp for pixel art
+    SDL_SetDefaultTextureScaleMode (r, SDL_SCALEMODE_PIXELART);
+  }
+};
+
 struct SDLApplication
 {
   SDL_Window *mWindow;
   SDL_Renderer *mRenderer;
-  SDL_Texture *mTexture;
+  Sprite *mSprite;
 
   // for the appliation to keep running
   bool mRunning = true;
 
   // For fullscreen
   bool mFullscreen = true;
-
-  // A test surface
-  SDL_Surface *surface;
 
   // Constructor
   SDLApplication ()
@@ -43,19 +118,20 @@ struct SDLApplication
     SDL_GetWindowSize (mWindow, &w, &h);
     SDL_WarpMouseInWindow (mWindow, w / 2.00f, h / 2.0f);
 
-    surface = SDL_LoadBMP ("../assets/Drifter.bmp");
-    if (surface == nullptr)
-      {
-        SDL_Log ("Failied to load img: %s", SDL_GetError ());
-      }
-    mTexture = SDL_CreateTextureFromSurface (mRenderer, surface);
-    SDL_DestroySurface (surface);
+    // initialize our game/scene data
+    setupSceneData ();
+  }
+
+  void
+  setupSceneData ()
+  {
+    mSprite = new Sprite (mRenderer, "../assets/Drifter.bmp");
   }
 
   // Destructor
   ~SDLApplication ()
   {
-    SDL_DestroyTexture (mTexture);
+    delete mSprite;
     SDL_RenderClear (mRenderer);
     SDL_DestroyWindow (mWindow);
     SDL_Quit ();
@@ -142,6 +218,7 @@ struct SDLApplication
   void
   Update ()
   {
+    mSprite->Update ();
   }
 
   Uint8 r, g, b;
@@ -155,55 +232,10 @@ struct SDLApplication
     SDL_SetRenderDrawColor (mRenderer, r, g, b, 0xFF);
     SDL_RenderClear (mRenderer);
 
-    // r = 0xFF;
-    // g = 0xFF;
-    // b = 0xFF;
-    // SDL_SetRenderDrawColor (mRenderer, r, g, b, 0xFF);
-    // SDL_RenderLine (mRenderer, 0, 0, 150, 150);
-
-    // float x, y, w, h;
-    // SDL_FRect myRect{ x = 150, y = 150, w = 100, h = 50 };
-    // SDL_RenderRect (mRenderer, &myRect);
-
-    // Our texture
-    const float FRAME_WIDTH = 72.0;
-    const float FRAME_HEIGHT = 72.0;
-    const int columns = 9;
-
-    int col = 0;
-    int row = 0;
-
-    SDL_FRect src_rect{
-      .x = col * FRAME_WIDTH,
-      .y = row * FRAME_HEIGHT,
-      .w = 72,
-      .h = 72,
-    };
-    static SDL_FRect dest_rect{
-      .x = 50,
-      .y = 50,
-      .w = 72,
-      .h = 72,
-    };
-    // let him move a bit
-    dest_rect.x += 0.5f;
-
-    SDL_RenderTexture (mRenderer, mTexture, &src_rect, &dest_rect);
-    // Scaling type esp for pixel art
-    SDL_SetDefaultTextureScaleMode (mRenderer, SDL_SCALEMODE_PIXELART);
+    mSprite->Render (mRenderer);
 
     // More drawing operations
     SDL_RenderPresent (mRenderer);
-    // SDL_Surface *windowSurface = SDL_GetWindowSurface (mWindow);
-    // if (nullptr != windowSurface)
-    //   {
-    //     SDL_BlitSurface (mSurface, nullptr, windowSurface, nullptr);
-    //     SDL_UpdateWindowSurface (mWindow);
-    //   }
-    // else
-    //   {
-    //     SDL_Log ("err_msg: %s", SDL_GetError ());
-    //   }
   }
 
   // Advances our loop by one iteration
