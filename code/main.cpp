@@ -14,8 +14,8 @@ struct Particles
     void
     Randomize ()
     {
-      speed = 3.0f + static_cast<float> (SDL_rand (50));
-      // speed = SDL_randf () * 10;
+      // speed = 3.0f + static_cast<float> (SDL_rand (50));
+      speed = SDL_randf () * 10;
       velocity = 1.0f + static_cast<float> (SDL_rand (180));
     }
   };
@@ -28,8 +28,8 @@ struct Particles
       {
         Particle particle;
         particle.Randomize ();
-        particle.speed = 3.0f + static_cast<float> (SDL_rand (50));
-        // particle.speed = SDL_randf () * 10;
+        // particle.speed = 3.0f + static_cast<float> (SDL_rand (50));
+        particle.speed = SDL_randf () * 10;
         particle.velocity = 1.0f + static_cast<float> (SDL_rand (180));
 
         SDL_FPoint point
@@ -50,6 +50,9 @@ struct SDLApplication
   // for the appliation to keep running
   bool mRunning = true;
 
+  // For fullscreen
+  bool mFullscreen = true;
+
   // A test surface
   SDL_Surface *mSurface;
 
@@ -59,6 +62,8 @@ struct SDLApplication
     SDL_Init (SDL_INIT_VIDEO);
     mWindow = SDL_CreateWindow ("del-SDL", 320, 240, SDL_WINDOW_RESIZABLE);
     mRenderer = SDL_CreateRenderer (mWindow, nullptr);
+    SDL_SetRenderLogicalPresentation (mRenderer, 320, 240,
+                                      SDL_LOGICAL_PRESENTATION_LETTERBOX);
     if (mRenderer == nullptr)
       {
         SDL_Log ("err_msg: %s", SDL_GetError ());
@@ -91,7 +96,6 @@ struct SDLApplication
     SDL_DestroyWindow (mWindow);
     SDL_Quit ();
   }
-
   // Handle inputs fro I/O or networking devices
   void
   Input ()
@@ -112,6 +116,13 @@ struct SDLApplication
             if (keyState[SDL_SCANCODE_ESCAPE] == true)
               {
                 mRunning = false;
+              }
+            if (keyState[SDL_SCANCODE_F] == true)
+              {
+                // interesting toggle
+                mFullscreen = !mFullscreen;
+
+                SDL_SetWindowFullscreen (mWindow, mFullscreen);
               }
             break;
 
