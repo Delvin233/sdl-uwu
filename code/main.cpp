@@ -1,51 +1,12 @@
 #include <SDL3/SDL.h>
 #include <cassert>
 #include <string>
-#include <vector>
-
-struct Particles
-{
-  struct Particle
-  {
-    SDL_FPoint mPoint;
-    float speed;
-    float velocity; // along a sine wave
-
-    void
-    Randomize ()
-    {
-      // speed = 3.0f + static_cast<float> (SDL_rand (50));
-      speed = SDL_randf () * 10;
-      velocity = 1.0f + static_cast<float> (SDL_rand (180));
-    }
-  };
-
-  std::vector<SDL_FPoint> mPoints;
-  std::vector<Particle> mParticles;
-  Particles (size_t numberOfPoints)
-  {
-    for (int i = 0; i < numberOfPoints; i++)
-      {
-        Particle particle;
-        particle.Randomize ();
-        // particle.speed = 3.0f + static_cast<float> (SDL_rand (50));
-        particle.speed = SDL_randf () * 10;
-        particle.velocity = 1.0f + static_cast<float> (SDL_rand (180));
-
-        SDL_FPoint point
-            = SDL_FPoint{ .x = static_cast<float> (SDL_rand (320)),
-                          .y = static_cast<float> (SDL_rand (10)) };
-        mParticles.push_back (particle);
-        mPoints.push_back (point);
-      }
-  }
-};
 
 struct SDLApplication
 {
   SDL_Window *mWindow;
   SDL_Renderer *mRenderer;
-  Particles mParticlesSystem{ 1000 };
+  SDL_Texture *mTexture;
 
   // for the appliation to keep running
   bool mRunning = true;
@@ -54,7 +15,7 @@ struct SDLApplication
   bool mFullscreen = true;
 
   // A test surface
-  SDL_Surface *mSurface;
+  SDL_Surface *surface;
 
   // Constructor
   SDLApplication ()
@@ -82,16 +43,19 @@ struct SDLApplication
     SDL_GetWindowSize (mWindow, &w, &h);
     SDL_WarpMouseInWindow (mWindow, w / 2.00f, h / 2.0f);
 
-    // mSurface = SDL_LoadBMP ("../assets/catFight.bmp");
-    // if (mSurface == nullptr)
-    //   {
-    //     SDL_Log ("Failied to load img: %s", SDL_GetError ());
-    //   }
+    surface = SDL_LoadBMP ("../assets/Drifter.bmp");
+    if (surface == nullptr)
+      {
+        SDL_Log ("Failied to load img: %s", SDL_GetError ());
+      }
+    mTexture = SDL_CreateTextureFromSurface (mRenderer, surface);
+    SDL_DestroySurface (surface);
   }
 
   // Destructor
   ~SDLApplication ()
   {
+    SDL_DestroyTexture (mTexture);
     SDL_RenderClear (mRenderer);
     SDL_DestroyWindow (mWindow);
     SDL_Quit ();
@@ -178,21 +142,6 @@ struct SDLApplication
   void
   Update ()
   {
-    for (int i = 0; i < mParticlesSystem.mPoints.size (); i++)
-      {
-        mParticlesSystem.mPoints[i].x
-            += SDL_sinf (mParticlesSystem.mParticles[i].velocity) * 0.5f;
-        mParticlesSystem.mPoints[i].y
-            += (mParticlesSystem.mParticles[i].speed * 0.5f);
-
-        mParticlesSystem.mParticles[i].velocity += 0.1f;
-
-        if (mParticlesSystem.mPoints[i].y > 240)
-          {
-            mParticlesSystem.mPoints[i].y = 0;
-            mParticlesSystem.mParticles[i].Randomize ();
-          }
-      }
   }
 
   Uint8 r, g, b;
@@ -206,18 +155,42 @@ struct SDLApplication
     SDL_SetRenderDrawColor (mRenderer, r, g, b, 0xFF);
     SDL_RenderClear (mRenderer);
 
-    r = 0xFF;
-    g = 0xFF;
-    b = 0xFF;
-    SDL_SetRenderDrawColor (mRenderer, r, g, b, 0xFF);
+    // r = 0xFF;
+    // g = 0xFF;
+    // b = 0xFF;
+    // SDL_SetRenderDrawColor (mRenderer, r, g, b, 0xFF);
     // SDL_RenderLine (mRenderer, 0, 0, 150, 150);
 
     // float x, y, w, h;
     // SDL_FRect myRect{ x = 150, y = 150, w = 100, h = 50 };
     // SDL_RenderRect (mRenderer, &myRect);
 
-    SDL_RenderPoints (mRenderer, mParticlesSystem.mPoints.data (),
-                      mParticlesSystem.mPoints.size ());
+    // Our texture
+    const float FRAME_WIDTH = 72.0;
+    const float FRAME_HEIGHT = 72.0;
+    const int columns = 9;
+
+    int col = 0;
+    int row = 0;
+
+    SDL_FRect src_rect{
+      .x = col * FRAME_WIDTH,
+      .y = row * FRAME_HEIGHT,
+      .w = 72,
+      .h = 72,
+    };
+    static SDL_FRect dest_rect{
+      .x = 50,
+      .y = 50,
+      .w = 72,
+      .h = 72,
+    };
+    // let him move a bit
+    dest_rect.x += 0.5f;
+
+    SDL_RenderTexture (mRenderer, mTexture, &src_rect, &dest_rect);
+    // Scaling type esp for pixel art
+    SDL_SetDefaultTextureScaleMode (mRenderer, SDL_SCALEMODE_PIXELART);
 
     // More drawing operations
     SDL_RenderPresent (mRenderer);
