@@ -19,7 +19,23 @@ struct Sprite
       {
         SDL_Log ("Failied to load img: %surface", SDL_GetError ());
       }
+    // Get palete details
+    SDL_Palette *palette = SDL_GetSurfacePalette (surface);
+
+    // Get format details
+    const SDL_PixelFormatDetails *details
+        = SDL_GetPixelFormatDetails (surface->format);
+
+    Uint32 colorKey = SDL_MapRGB (details, palette, 0x00, 0x00, 0x00);
+
+    // A color key is a transparent pixel... so like how we wan to remove the
+    // background from the art or asset
+    // its best to like make the background a constrasting color thats not part
+    // of your assets color
+    SDL_SetSurfaceColorKey (surface, true, colorKey);
+
     mTexture = SDL_CreateTextureFromSurface (r, surface);
+
     SDL_DestroySurface (surface);
 
     // sprite sheet girdding
