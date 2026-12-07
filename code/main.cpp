@@ -43,7 +43,7 @@ struct Sprite
     const float FRAME_HEIGHT = 72.0;
     const int columns = 9;
 
-    int col = 0;
+    int col = 4;
     int row = 0;
 
     mSrcRect = SDL_FRect{
@@ -62,6 +62,35 @@ struct Sprite
 
   // Deconstructor
   ~Sprite () { SDL_DestroyTexture (mTexture); }
+
+  // Setting up sprite position and dimensions for destination
+  void
+  SetSpritePositionDestination (float x, float y)
+  {
+    mDestRect.x;
+    mDestRect.y;
+  }
+  void
+  SetSpriteDimensionDestination (float w, float h)
+  {
+    mDestRect.w;
+    mDestRect.h;
+  }
+
+  // TODO: look down
+  // Setting up sprite position and dimensions for source
+  // void
+  // SetSpriteColumnRowSource (float x, float y)
+  // {
+  //   mSrcRect.x *FRAME_WIDTH;
+  //   mSrcRect.y;
+  // }
+  // void
+  // SetSpriteDimensionSource (float w, float h)
+  // {
+  //   mSrcRect.w;
+  //   mSrcRect.h;
+  // }
 
   void
   Input ()
@@ -138,10 +167,13 @@ struct SDLApplication
     setupSceneData ();
   }
 
+  // Setting up our game/scene data  before initializing
   void
   setupSceneData ()
   {
     mSprite = new Sprite (mRenderer, "../assets/Drifter.bmp");
+    mSprite->SetSpritePositionDestination (50, 50);
+    mSprite->SetSpriteDimensionDestination (72, 72);
   }
 
   // Destructor
