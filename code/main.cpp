@@ -70,6 +70,7 @@ struct Sprite
   SDL_FRect mSrcRect;
   SDL_FRect mDestRect;
   Animation mAnimation;
+  SDL_FlipMode mFlipMode = SDL_FLIP_NONE;
 
   // Constructor
   Sprite (SDL_Renderer *r, std::string filename)
@@ -115,7 +116,7 @@ struct Sprite
     };
 
     // Setting up animations
-    mAnimation.LoadAnimFrames (72 * 3, 72 * 2, 72, 72, 6);
+    mAnimation.LoadAnimFrames (128 * 0, 128 * 0, 128, 128, 10);
   }
 
   // Deconstructor
@@ -125,14 +126,14 @@ struct Sprite
   void
   SetSpritePositionDestination (float x, float y)
   {
-    mDestRect.x;
-    mDestRect.y;
+    mDestRect.x = x;
+    mDestRect.y = y;
   }
   void
   SetSpriteDimensionDestination (float w, float h)
   {
-    mDestRect.w;
-    mDestRect.h;
+    mDestRect.w = w;
+    mDestRect.h = h;
   }
 
   void
@@ -154,8 +155,27 @@ struct Sprite
   void
   Update ()
   {
-    // let him move a bit
-    // mDestRect.x += 0.5f;
+    // moving and flipping
+    static int xDirection = 1;
+    if (mDestRect.x > 320 - mDestRect.w)
+      {
+        xDirection = 0;
+        mFlipMode = SDL_FLIP_HORIZONTAL;
+      }
+    if (mDestRect.x < 0)
+      {
+        xDirection = 1;
+        mFlipMode = SDL_FLIP_NONE;
+      }
+
+    if (xDirection == 1)
+      {
+        mDestRect.x += 0.5f;
+      }
+    else
+      {
+        mDestRect.x -= 0.5f;
+      }
 
     mAnimation.PlayAndLopAnimFrames ();
     mSrcRect = mAnimation.GetFrameAsSDL_FRect ();
@@ -165,7 +185,10 @@ struct Sprite
   Render (SDL_Renderer *r)
   {
 
-    SDL_RenderTexture (r, mTexture, &mSrcRect, &mDestRect);
+    // SDL_RenderTexture (r, mTexture, &mSrcRect, &mDestRect);
+    SDL_FPoint center{ .x = 0, .y = 0 };
+    SDL_RenderTextureRotated (r, mTexture, &mSrcRect, &mDestRect, 0.0, &center,
+                              mFlipMode);
     // Scaling type esp for pixel art
     SDL_SetDefaultTextureScaleMode (r, SDL_SCALEMODE_PIXELART);
   }
@@ -217,8 +240,13 @@ struct SDLApplication
   void
   setupSceneData ()
   {
-    mSprite = new Sprite (mRenderer, "../assets/Drifter.bmp");
+    mSprite = new Sprite (
+        mRenderer, "../assets/individual_sheets/male_hero_template-walk.bmp");
     mSprite->SetSpritePositionDestination (50, 50);
+    // hehe seems i have a lot to learn... variables indeed change when they
+    // reach a point in code
+    // Also the dimension would shrink or increase the size of the texture
+    // rendered
     mSprite->SetSpriteDimensionDestination (72, 72);
   }
 
@@ -319,9 +347,10 @@ struct SDLApplication
   void
   Render ()
   {
-    r = 0xd9;
-    g = 0xc1;
-    b = 0xc1;
+    // Gray background
+    r = 0x4D;
+    g = 0x4D;
+    b = 0x4D;
 
     SDL_SetRenderDrawColor (mRenderer, r, g, b, 0xFF);
     SDL_RenderClear (mRenderer);
