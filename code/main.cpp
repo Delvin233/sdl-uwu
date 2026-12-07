@@ -1,12 +1,75 @@
 #include <SDL3/SDL.h>
 #include <cassert>
 #include <string>
+#include <vector>
+
+struct AnimFrame
+{
+  SDL_FRect mSrcRect;
+  AnimFrame (float x, float y, float w, float h)
+  {
+    mSrcRect.x = x;
+    mSrcRect.y = y;
+    mSrcRect.w = w;
+    mSrcRect.h = h;
+  }
+  // TODO: Add some delays in the frames where and when needed
+  // HACK: Multiplying the delay in the game loop by 4 is kinda fine...
+};
+
+struct Animation
+{
+  std::vector<AnimFrame> mAnimFrames;
+  std::size_t mCurrentAnimFrame = 0;
+  std::size_t mMaxAnimFrame = 0;
+
+  // Constructor
+  Animation () {}
+
+  void
+  LoadAnimFrames (float startingX, float startingY, float w, float h,
+                  int numberOfAnimations)
+  {
+    for (std::size_t i = 0; i < numberOfAnimations; i++)
+      {
+        mAnimFrames.push_back (
+            AnimFrame (startingX + (w * i), startingY, w, h));
+      }
+
+    mMaxAnimFrame = numberOfAnimations;
+  }
+
+  // Get current frame at a particular index
+  SDL_FRect
+  GetFrameAsSDL_FRect (int index)
+  {
+    return mAnimFrames.at (index).mSrcRect;
+  }
+  // Get current frame
+  SDL_FRect
+  GetFrameAsSDL_FRect ()
+  {
+    return mAnimFrames.at (mCurrentAnimFrame).mSrcRect;
+  }
+
+  void
+  PlayAndLopAnimFrames ()
+  {
+    mCurrentAnimFrame++;
+    if (mCurrentAnimFrame > mMaxAnimFrame - 1)
+      {
+        mCurrentAnimFrame = 0;
+        // SDL_Log ("End of anim");
+      }
+  }
+};
 
 struct Sprite
 {
   SDL_Texture *mTexture;
   SDL_FRect mSrcRect;
   SDL_FRect mDestRect;
+  Animation mAnimation;
 
   // Constructor
   Sprite (SDL_Renderer *r, std::string filename)
@@ -38,26 +101,21 @@ struct Sprite
 
     SDL_DestroySurface (surface);
 
-    // sprite sheet girdding
-    const float FRAME_WIDTH = 72.0;
-    const float FRAME_HEIGHT = 72.0;
-    const int columns = 9;
-
-    int col = 4;
-    int row = 0;
-
-    mSrcRect = SDL_FRect{
-      .x = col * FRAME_WIDTH,
-      .y = row * FRAME_HEIGHT,
-      .w = 72,
-      .h = 72,
-    };
+    // mSrcRect = SDL_FRect{
+    //   .x = 0,
+    //   .y = 0,
+    //   .w = 72,
+    //   .h = 72,
+    // };
     mDestRect = SDL_FRect{
       .x = 50,
       .y = 50,
       .w = 72,
       .h = 72,
     };
+
+    // Setting up animations
+    mAnimation.LoadAnimFrames (72 * 3, 72 * 2, 72, 72, 6);
   }
 
   // Deconstructor
@@ -76,21 +134,6 @@ struct Sprite
     mDestRect.w;
     mDestRect.h;
   }
-
-  // TODO: look down
-  // Setting up sprite position and dimensions for source
-  // void
-  // SetSpriteColumnRowSource (float x, float y)
-  // {
-  //   mSrcRect.x *FRAME_WIDTH;
-  //   mSrcRect.y;
-  // }
-  // void
-  // SetSpriteDimensionSource (float w, float h)
-  // {
-  //   mSrcRect.w;
-  //   mSrcRect.h;
-  // }
 
   void
   Input ()
@@ -112,7 +155,10 @@ struct Sprite
   Update ()
   {
     // let him move a bit
-    mDestRect.x += 0.5f;
+    // mDestRect.x += 0.5f;
+
+    mAnimation.PlayAndLopAnimFrames ();
+    mSrcRect = mAnimation.GetFrameAsSDL_FRect ();
   }
 
   void
