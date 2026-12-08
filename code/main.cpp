@@ -189,8 +189,9 @@ struct Sprite
     SDL_FPoint center{ .x = 0, .y = 0 };
     SDL_RenderTextureRotated (r, mTexture, &mSrcRect, &mDestRect, 0.0, &center,
                               mFlipMode);
-    // Scaling type esp for pixel art
-    SDL_SetDefaultTextureScaleMode (r, SDL_SCALEMODE_PIXELART);
+    // Scaling type esp for pixel art though NEAREST does the job lol
+    // PIXELART is modern SDL3
+    SDL_SetTextureScaleMode (mTexture, SDL_SCALEMODE_PIXELART);
   }
 };
 
@@ -247,7 +248,7 @@ struct SDLApplication
     // reach a point in code
     // Also the dimension would shrink or increase the size of the texture
     // rendered
-    mSprite->SetSpriteDimensionDestination (72, 72);
+    mSprite->SetSpriteDimensionDestination (128, 128);
   }
 
   // Destructor
@@ -383,7 +384,7 @@ struct SDLApplication
         Uint64 currentTick = SDL_GetTicks ();
         Tick ();
         // kinda like vsync
-        SDL_Delay (16);
+        SDL_Delay (16 * 4);
         fps++;
         // Per frame calculation of elapsed time
         Uint64 deltaTime = SDL_GetTicks () - currentTick;
