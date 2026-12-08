@@ -213,6 +213,7 @@ struct SDLApplication
     SDL_Init (SDL_INIT_VIDEO);
     mWindow = SDL_CreateWindow ("del-SDL", 320, 240, SDL_WINDOW_RESIZABLE);
     mRenderer = SDL_CreateRenderer (mWindow, nullptr);
+
     SDL_SetRenderLogicalPresentation (mRenderer, 320, 240,
                                       SDL_LOGICAL_PRESENTATION_LETTERBOX);
     if (mRenderer == nullptr)
@@ -221,7 +222,8 @@ struct SDLApplication
       }
     else
       {
-        SDL_Log ("To me, my %s", SDL_GetRendererName (mRenderer));
+        SDL_Log ("To me, my RendererName: %s",
+                 SDL_GetRendererName (mRenderer));
         // SDL_Log ("Available renderer drivers:");
         // for (int i = 0; i < SDL_GetNumRenderDrivers (); i++)
         //   {
@@ -349,12 +351,15 @@ struct SDLApplication
   Render ()
   {
     // Gray background
-    r = 0x4D;
-    g = 0x4D;
-    b = 0x4D;
-
-    SDL_SetRenderDrawColor (mRenderer, r, g, b, 0xFF);
+    SDL_SetRenderDrawColor (mRenderer, 0x4D, 0x4D, 0x4D, 0xFF);
     SDL_RenderClear (mRenderer);
+
+    SDL_SetRenderDrawColor (mRenderer, 0xFF, 0xFF, 0xFF, 0xFF);
+    // SDL_RenderDebugText (mRenderer, 0.0f, 0.0f, "uwu");
+    static int counter = 0;
+    counter++;
+    SDL_RenderDebugTextFormat (mRenderer, 0.0f, 0.0f, "Debug Uwu counter: %d",
+                               counter);
 
     mSprite->Render (mRenderer);
 
@@ -396,6 +401,7 @@ struct SDLApplication
             std::string title;
             title += "del-SDL FPS: " + std::to_string (fps);
             SDL_SetWindowTitle (mWindow, title.c_str ());
+
             fps = 0;
           }
       }
