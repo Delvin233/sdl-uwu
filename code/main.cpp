@@ -213,8 +213,8 @@ struct DynamicText
       {
         SDL_Log ("Unable to init ttf: %s", SDL_GetError ());
       }
-    mFont = TTF_OpenFont ("../assets/fonts/Arimo/Arimo-VariableFont_wght.ttf",
-                          16.0f);
+    mFont = TTF_OpenFont (
+        "../assets/fonts/Jetbrains/JetBrainsMono-Regular.ttf", 64.0f);
     if (mFont == nullptr)
       {
         SDL_Log ("Unable to load ttf: %s", SDL_GetError ());
@@ -223,10 +223,10 @@ struct DynamicText
     // checking for text changes for text cache optimization
     if (text != mCachedText)
       {
-        SDL_Surface *textSurface = TTF_RenderText_Blended (
-            mFont, text.c_str (), 0, SDL_Color (255, 255, 255, 255));
+        SDL_Surface *textSurface = TTF_RenderText_Solid (
+            mFont, text.c_str (), 0, SDL_Color{ 255, 255, 255, 255 });
         mFontTexture = SDL_CreateTextureFromSurface (r, textSurface);
-        // SDL_SetTextureScaleMode (mFontTexture, SDL_SCALEMODE_PIXELART);
+        SDL_SetTextureScaleMode (mFontTexture, SDL_SCALEMODE_LINEAR);
         SDL_DestroySurface (textSurface);
 
         mCachedText = text;
@@ -419,7 +419,7 @@ struct SDLApplication
                                counter);
 
     // Render  our UI ontop of everything with the ttf text
-    std::string uwuCounter = "Hello";
+    std::string uwuCounter = "Hello and welcome to my world oh young'un";
     // std::string uwuCounter = "2nd uwu counter: " + std::to_string
     // (counter);
     DynamicText Hello (uwuCounter, mRenderer);
