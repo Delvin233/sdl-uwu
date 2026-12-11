@@ -1,4 +1,5 @@
 #include <SDL3/SDL.h>
+#include <SDL3_ttf/SDL_ttf.h>
 #include <cassert>
 #include <string>
 #include <vector>
@@ -195,6 +196,51 @@ struct Sprite
   }
 };
 
+// might tank performance if we're constantly changing
+// this could be given to a shader or another better approach
+struct DynamicText
+{
+  TTF_Font *mFont = nullptr;
+  SDL_Texture *mFontTexture = nullptr;
+
+  // Constructor
+  DynamicText (std::string text, SDL_Renderer *r)
+  {
+    // Initialize SDL ttf
+    if (!TTF_Init ())
+      {
+        SDL_Log ("Unable to init ttf: %s", SDL_GetError ());
+      }
+    mFont = TTF_OpenFont ("../assets/fonts/Arimo/Arimo-VariableFont_wght.ttf",
+                          16.0f);
+    if (mFont == nullptr)
+      {
+        SDL_Log ("Unable to load ttf: %s", SDL_GetError ());
+      }
+
+    SDL_Surface *textSurface = TTF_RenderText_Blended (
+        mFont, text.c_str (), 0, SDL_Color (255, 255, 255, 255));
+    mFontTexture = SDL_CreateTextureFromSurface (r, textSurface);
+    // SDL_SetTextureScaleMode (mFontTexture, SDL_SCALEMODE_PIXELART);
+    SDL_DestroySurface (textSurface);
+  }
+  //  Destructor
+  ~DynamicText () { SDL_DestroyTexture (mFontTexture); }
+
+  void
+  Render (SDL_Renderer *r, float x, float y, float w, float h)
+  {
+
+    SDL_FRect TextRect{
+      .x = x,
+      .y = y,
+      .w = w,
+      .h = h,
+    };
+    SDL_RenderTexture (r, mFontTexture, nullptr, &TextRect);
+  }
+};
+
 struct SDLApplication
 {
   SDL_Window *mWindow;
@@ -210,7 +256,9 @@ struct SDLApplication
   // Constructor
   SDLApplication ()
   {
+    // Initialize video
     SDL_Init (SDL_INIT_VIDEO);
+
     mWindow = SDL_CreateWindow ("del-SDL", 320, 240, SDL_WINDOW_RESIZABLE);
     mRenderer = SDL_CreateRenderer (mWindow, nullptr);
 
@@ -256,6 +304,7 @@ struct SDLApplication
   // Destructor
   ~SDLApplication ()
   {
+    TTF_Quit ();
     delete mSprite;
     SDL_RenderClear (mRenderer);
     SDL_DestroyWindow (mWindow);
@@ -360,6 +409,11 @@ struct SDLApplication
     counter++;
     SDL_RenderDebugTextFormat (mRenderer, 0.0f, 0.0f, "Debug Uwu counter: %d",
                                counter);
+
+    // Render  our UI ontop of everything with the ttf text
+    std::string uwuCounter = "2nd uwu counter: " + std::to_string (counter);
+    DynamicText Hello ((uwuCounter), mRenderer);
+    Hello.Render (mRenderer, 20.0f, 50.0f, 200.0f, 20.0f);
 
     mSprite->Render (mRenderer);
 
