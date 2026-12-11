@@ -200,8 +200,10 @@ struct Sprite
 // this could be given to a shader or another better approach
 struct DynamicText
 {
-  TTF_Font *mFont = nullptr;
+  // Load the text once so it doesnt load on ever frame
+  inline static TTF_Font *mFont = nullptr;
   SDL_Texture *mFontTexture = nullptr;
+  std::string mCachedText;
 
   // Constructor
   DynamicText (std::string text, SDL_Renderer *r)
@@ -218,11 +220,17 @@ struct DynamicText
         SDL_Log ("Unable to load ttf: %s", SDL_GetError ());
       }
 
-    SDL_Surface *textSurface = TTF_RenderText_Blended (
-        mFont, text.c_str (), 0, SDL_Color (255, 255, 255, 255));
-    mFontTexture = SDL_CreateTextureFromSurface (r, textSurface);
-    // SDL_SetTextureScaleMode (mFontTexture, SDL_SCALEMODE_PIXELART);
-    SDL_DestroySurface (textSurface);
+    // checking for text changes for text cache optimization
+    if (text != mCachedText)
+      {
+        SDL_Surface *textSurface = TTF_RenderText_Blended (
+            mFont, text.c_str (), 0, SDL_Color (255, 255, 255, 255));
+        mFontTexture = SDL_CreateTextureFromSurface (r, textSurface);
+        // SDL_SetTextureScaleMode (mFontTexture, SDL_SCALEMODE_PIXELART);
+        SDL_DestroySurface (textSurface);
+
+        mCachedText = text;
+      }
   }
   //  Destructor
   ~DynamicText () { SDL_DestroyTexture (mFontTexture); }
@@ -411,8 +419,10 @@ struct SDLApplication
                                counter);
 
     // Render  our UI ontop of everything with the ttf text
-    std::string uwuCounter = "2nd uwu counter: " + std::to_string (counter);
-    DynamicText Hello ((uwuCounter), mRenderer);
+    std::string uwuCounter = "Hello";
+    // std::string uwuCounter = "2nd uwu counter: " + std::to_string
+    // (counter);
+    DynamicText Hello (uwuCounter, mRenderer);
     Hello.Render (mRenderer, 20.0f, 50.0f, 200.0f, 20.0f);
 
     mSprite->Render (mRenderer);
@@ -443,7 +453,8 @@ struct SDLApplication
         Uint64 currentTick = SDL_GetTicks ();
         Tick ();
         // kinda like vsync
-        SDL_Delay (16 * 4);
+        SDL_Delay (16);
+        // SDL_Delay (16 * 4);
         fps++;
         // Per frame calculation of elapsed time
         Uint64 deltaTime = SDL_GetTicks () - currentTick;
