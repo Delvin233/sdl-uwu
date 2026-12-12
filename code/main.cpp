@@ -214,7 +214,14 @@ struct DynamicText
         SDL_Log ("Unable to init ttf: %s", SDL_GetError ());
       }
     mFont = TTF_OpenFont (
-        "../assets/fonts/Jetbrains/JetBrainsMono-Regular.ttf", 64.0f);
+        "../assets/fonts/Jetbrains/JetBrainsMono-Regular.ttf", 16.0f);
+
+    // Hanging around
+    // growing the font size
+    // static float x = 1.0f;
+    // x += 0.5f;
+    TTF_SetFontHinting (mFont, TTF_HINTING_LIGHT);
+
     if (mFont == nullptr)
       {
         SDL_Log ("Unable to load ttf: %s", SDL_GetError ());
@@ -223,8 +230,12 @@ struct DynamicText
     // checking for text changes for text cache optimization
     if (text != mCachedText)
       {
-        SDL_Surface *textSurface = TTF_RenderText_Solid (
+        SDL_Surface *textSurface = TTF_RenderText_Blended (
             mFont, text.c_str (), 0, SDL_Color{ 255, 255, 255, 255 });
+
+        // SDL_Surface *textSurface = TTF_RenderText_Blended_Wrapped (
+        //     mFont, text.c_str (), 0, SDL_Color{ 255, 255, 255, 255 }, 80);
+
         mFontTexture = SDL_CreateTextureFromSurface (r, textSurface);
         SDL_SetTextureScaleMode (mFontTexture, SDL_SCALEMODE_LINEAR);
         SDL_DestroySurface (textSurface);
@@ -267,7 +278,7 @@ struct SDLApplication
     // Initialize video
     SDL_Init (SDL_INIT_VIDEO);
 
-    mWindow = SDL_CreateWindow ("del-SDL", 320, 240, SDL_WINDOW_RESIZABLE);
+    mWindow = SDL_CreateWindow ("del-SDL", 900, 600, SDL_WINDOW_RESIZABLE);
     mRenderer = SDL_CreateRenderer (mWindow, nullptr);
 
     SDL_SetRenderLogicalPresentation (mRenderer, 320, 240,
@@ -419,11 +430,11 @@ struct SDLApplication
                                counter);
 
     // Render  our UI ontop of everything with the ttf text
-    std::string uwuCounter = "Hello and welcome to my world oh young'un";
+    std::string uwuCounter = "Hello and welcome to my home";
     // std::string uwuCounter = "2nd uwu counter: " + std::to_string
     // (counter);
     DynamicText Hello (uwuCounter, mRenderer);
-    Hello.Render (mRenderer, 20.0f, 50.0f, 200.0f, 20.0f);
+    Hello.Render (mRenderer, 20.0f, 20.0f, 100.0f, 10.0f);
 
     mSprite->Render (mRenderer);
 
