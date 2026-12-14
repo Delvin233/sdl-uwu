@@ -15,6 +15,17 @@ PrintSDLLibraryInfo ()
            SDL_VERSIONNUM_MAJOR (linked), SDL_VERSIONNUM_MINOR (linked),
            SDL_VERSIONNUM_MICRO (linked));
 }
+
+void
+PrintSDL3RendererInfo ()
+{
+  SDL_Log ("Available renderer drivers:");
+  for (int i = 0; i < SDL_GetNumRenderDrivers (); i++)
+    {
+      SDL_Log ("%d. %s", i + 1, SDL_GetRenderDriver (i));
+    }
+}
+
 int
 main ()
 {
@@ -23,13 +34,17 @@ main ()
       SDL_Log ("Failed to initialize video: %s", SDL_GetError ());
       return -1;
     }
+  // SDL Library Info
   PrintSDLLibraryInfo ();
+  // Renderer Info
+  PrintSDL3RendererInfo ();
 
   SDL_Window *mWindow;
   mWindow = SDL_CreateWindow ("sdl-uww", 640, 480, SDL_WINDOW_RESIZABLE);
 
   SDL_Renderer *mRenderer;
   mRenderer = SDL_CreateRenderer (mWindow, nullptr);
+  SDL_Log ("Current renderer driver: %s", SDL_GetRendererName (mRenderer));
 
   SDL_Surface *mSurface = SDL_LoadPNG ("../assets/catFight.png");
   if (mSurface == nullptr)
@@ -54,7 +69,6 @@ main ()
 
       // Input
       const bool *keyState = SDL_GetKeyboardState (nullptr);
-
       while (SDL_PollEvent (&Event))
         {
           switch (Event.type)
@@ -84,7 +98,7 @@ main ()
       SDL_RenderPresent (mRenderer);
     }
 
-  // Destroying after quiting
+  // Destroying after the quit event
   SDL_DestroySurface (mSurface);
   SDL_DestroyTexture (mTexture);
   SDL_DestroyRenderer (mRenderer);
