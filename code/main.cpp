@@ -43,7 +43,7 @@ main ()
   mWindow = SDL_CreateWindow ("sdl-uww", 640, 480, SDL_WINDOW_RESIZABLE);
 
   SDL_Renderer *mRenderer;
-  mRenderer = SDL_CreateRenderer (mWindow, nullptr);
+  mRenderer = SDL_CreateRenderer (mWindow, "vulkan");
   SDL_Log ("Current renderer driver: %s", SDL_GetRendererName (mRenderer));
 
   SDL_Surface *mSurface = SDL_LoadPNG ("../assets/catFight.png");
