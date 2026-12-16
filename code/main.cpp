@@ -26,6 +26,46 @@ PrintSDL3RendererInfo ()
     }
 }
 
+struct Constants
+{
+  float color_scale;
+};
+
+SDL_GPUShader *
+LoadShader (SDL_Renderer *renderer, const char *filename)
+{
+  SDL_GPUDevice *gpuDevice = SDL_GetGPURendererDevice (renderer);
+  size_t shader_size = 0;
+  void *shader_code = SDL_LoadFile (filename, &shader_size);
+
+  SDL_GPUShaderCreateInfo shader_info;
+  SDL_zero (shader_info);
+  shader_info = { .code_size = shader_size,
+                  .code = (const Uint8 *)shader_code,
+                  .format = SDL_GPU_SHADERFORMAT_SPIRV,
+                  .num_samplers = 1,
+                  .num_uniform_buffers = 1 };
+
+  SDL_GPUShader *result = SDL_CreateGPUShader (gpuDevice, &shader_info);
+  SDL_free (shader_code);
+
+  return result;
+}
+
+// Main way to create a new pipeline, with a new fragment shader
+SDL_GPURenderState *
+CreateRenderState (SDL_Renderer *renderer, const char *filenamae)
+{
+  // step 1: we need a shader
+  SDL_GPUShader *gpuShader = LoadShader (renderer, filenamae);
+  // step 2: we need some shader info
+  SDL_GPURenderStateCreateInfo state_info;
+  SDL_zero (state_info);
+  state_info.fragment_shader = gpuShader;
+
+  return SDL_CreateGPURenderState (renderer, &state_info);
+}
+
 int
 main ()
 {
@@ -43,7 +83,17 @@ main ()
   mWindow = SDL_CreateWindow ("sdl-uww", 640, 480, SDL_WINDOW_RESIZABLE);
 
   SDL_Renderer *mRenderer;
-  mRenderer = SDL_CreateRenderer (mWindow, "vulkan");
+  // mRenderer = SDL_CreateRenderer (mWindow, "vulkan");
+  mRenderer = SDL_CreateGPURenderer (nullptr, mWindow);
+  // SDL_GPURenderState *mGPURenderState = SDL_CreateGPURenderState (
+  //     mRenderer, const SDL_GPURenderStateCreateInfo *createinfo);
+
+  // Create some renderer states
+  // We'd use glslc bin which is package with shaderc on pacman to convert
+  // glslc -c fragment.frag -o fragment.frag.spv
+  SDL_GPURenderState *customRenderState
+      = CreateRenderState (mRenderer, "./fragment.frag.spv");
+
   SDL_Log ("Current renderer driver: %s", SDL_GetRendererName (mRenderer));
 
   SDL_Surface *mSurface = SDL_LoadPNG ("../assets/catFight.png");
@@ -63,8 +113,17 @@ main ()
     .h = 80,
   };
 
+  const SDL_FRect mDestRect2{
+    .x = 80,
+    .y = 80,
+    .w = 80,
+    .h = 80,
+  };
+  // Mian loop
   while (mRunning)
     {
+      // Delay frames like some vsync
+      SDL_Delay (16);
       SDL_Event Event;
 
       // Input
@@ -90,11 +149,52 @@ main ()
         }
 
       // Update
+      //
+      // Some kinda fade in and out shader
+      static float increamenter = 0.0f;
+      // increamenter += 0.1f;
+      static bool grow = true;
+      if (grow)
+        {
+          increamenter += 0.1f;
+        }
+      if (increamenter > 5.0f)
+        {
+          grow = false;
+        }
+      if (!grow)
+        {
+          increamenter -= 0.1f;
+        }
+      if (increamenter < 0.03f)
+        {
+          grow = true;
+        }
 
       // Render
+      Constants myConstants;
+      myConstants.color_scale = increamenter;
+
+      // We do the pushing from CPU to GPU
+      SDL_SetGPURenderState (mRenderer, customRenderState);
+
+      if (!SDL_SetGPURenderStateFragmentUniforms (
+              customRenderState, 0, &myConstants, sizeof (Constants)))
+        {
+          SDL_Log (
+              "Failed to push uniform fragment shader from CPU to GPU: %s",
+              SDL_GetError ());
+        }
+
       SDL_SetRenderDrawColor (mRenderer, 0x4D, 0x4D, 0x4D, SDL_ALPHA_OPAQUE);
       SDL_RenderClear (mRenderer);
+
       SDL_RenderTexture (mRenderer, mTexture, nullptr, &mDestRect);
+
+      // Using no custom render state
+      SDL_SetGPURenderState (mRenderer, nullptr);
+      SDL_RenderTexture (mRenderer, mTexture, nullptr, &mDestRect2);
+
       SDL_RenderPresent (mRenderer);
     }
 
@@ -102,6 +202,9 @@ main ()
   SDL_DestroySurface (mSurface);
   SDL_DestroyTexture (mTexture);
   SDL_DestroyRenderer (mRenderer);
+
+  // DEBUG: not really sure here... i guess it doesnt crash lol
+  SDL_DestroyGPURenderState (customRenderState);
   SDL_DestroyWindow (mWindow);
   SDL_Quit ();
   return 0;
