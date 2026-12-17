@@ -18,5 +18,6 @@ void main()
     // vec3 _43 = vec4(texture(sampler2D(u_texture, u_sampler), in_var_TEXCOORD0).xyz, 1.0).xyz * Constants.color_scale;
     vec4 textureColor = texture(sampler2D(u_texture, u_sampler), in_var_TEXCOORD0);
     float constant =   Constants.color_scale;
+    //            ( the texture color * color_state, alpha value)
     outColor = vec4(textureColor.rgb * constant, 1.0f);
 }

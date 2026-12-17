@@ -31,22 +31,29 @@ struct Constants
   float color_scale;
 };
 
+// We want to return a gpu shader
 SDL_GPUShader *
 LoadShader (SDL_Renderer *renderer, const char *filename)
 {
+  // What the actual gpu device we're using
   SDL_GPUDevice *gpuDevice = SDL_GetGPURendererDevice (renderer);
+
+  // Some info about the shader we'd be using
   size_t shader_size = 0;
   void *shader_code = SDL_LoadFile (filename, &shader_size);
 
   SDL_GPUShaderCreateInfo shader_info;
+  // Memset all the bytes to zero incase there's some garbage
   SDL_zero (shader_info);
   shader_info = { .code_size = shader_size,
                   .code = (const Uint8 *)shader_code,
+                  .entrypoint = "main",
                   .format = SDL_GPU_SHADERFORMAT_SPIRV,
                   .num_samplers = 1,
                   .num_uniform_buffers = 1 };
 
   SDL_GPUShader *result = SDL_CreateGPUShader (gpuDevice, &shader_info);
+  // Free the shader code once were done with it
   SDL_free (shader_code);
 
   return result;
@@ -58,8 +65,10 @@ CreateRenderState (SDL_Renderer *renderer, const char *filenamae)
 {
   // step 1: we need a shader
   SDL_GPUShader *gpuShader = LoadShader (renderer, filenamae);
+
   // step 2: we need some shader info
   SDL_GPURenderStateCreateInfo state_info;
+  // Memset all the bytes to zero incase there's some garbage
   SDL_zero (state_info);
   state_info.fragment_shader = gpuShader;
 
@@ -84,9 +93,9 @@ main ()
 
   SDL_Renderer *mRenderer;
   // mRenderer = SDL_CreateRenderer (mWindow, "vulkan");
+  //
+  // Using a GPU Renderer
   mRenderer = SDL_CreateGPURenderer (nullptr, mWindow);
-  // SDL_GPURenderState *mGPURenderState = SDL_CreateGPURenderState (
-  //     mRenderer, const SDL_GPURenderStateCreateInfo *createinfo);
 
   // Create some renderer states
   // We'd use glslc bin which is package with shaderc on pacman to convert
@@ -114,8 +123,8 @@ main ()
   };
 
   const SDL_FRect mDestRect2{
-    .x = 80,
-    .y = 80,
+    .x = 120,
+    .y = 20,
     .w = 80,
     .h = 80,
   };
@@ -124,6 +133,7 @@ main ()
     {
       // Delay frames like some vsync
       SDL_Delay (16);
+
       SDL_Event Event;
 
       // Input
@@ -150,7 +160,9 @@ main ()
 
       // Update
       //
-      // Some kinda fade in and out shader
+      // We do the pushing from CPU to GPU and this changes every time(frame)
+      // as we move from CPU to GPU
+      // // Some kinda fade in and out shader
       static float increamenter = 0.0f;
       // increamenter += 0.1f;
       static bool grow = true;
@@ -186,12 +198,14 @@ main ()
               SDL_GetError ());
         }
 
+      // Background color
       SDL_SetRenderDrawColor (mRenderer, 0x4D, 0x4D, 0x4D, SDL_ALPHA_OPAQUE);
       SDL_RenderClear (mRenderer);
 
+      // Use the customRenderState/ shader
       SDL_RenderTexture (mRenderer, mTexture, nullptr, &mDestRect);
 
-      // Using no custom render state
+      // Using no custom render state/ shader
       SDL_SetGPURenderState (mRenderer, nullptr);
       SDL_RenderTexture (mRenderer, mTexture, nullptr, &mDestRect2);
 
